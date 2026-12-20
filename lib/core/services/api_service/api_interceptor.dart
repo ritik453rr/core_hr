@@ -1,43 +1,52 @@
+import 'package:core_hr/core/storage/app_storage.dart';
 import 'package:dio/dio.dart';
-import '../../global/global.dart';
-import '../../storage/app_storage.dart';
+import 'package:logger/logger.dart';
 
-/// Interceptor that handles authorization headers and console logging for API calls.
 class ApiInterceptor extends Interceptor {
+  final Logger logger = Logger(printer: PrettyPrinter(methodCount: 0));
+
   @override
   void onRequest(RequestOptions options, RequestInterceptorHandler handler) {
-    final token = AppStorage.getAuthToken();
-    if (token.isNotEmpty) {
-      options.headers['Authorization'] = 'Bearer $token';
+    final String authToken = AppStorage.getAuthToken();
+
+    if (authToken.isNotEmpty) {
+      options.headers["Authorization"] = "Bearer $authToken";
     }
-    Global.logger.i(
-      'REQUEST'
-      '\nMETHOD:${options.method.toUpperCase()}'
-      '\nURL:${options.uri}'
-      '\nHEADERS:${options.headers}'
-      '\nBODY: ${options.data}',
+
+    logger.i(
+      "Request"
+      "\nMethod:${options.method}"
+      "\nUrl:${options.uri}"
+      "\nHeaders:${options.headers}"
+      "\nParams:${options.queryParameters}"
+      "\nBody:${options.data}",
     );
+
     handler.next(options);
   }
 
   @override
-  void onResponse(Response response, ResponseInterceptorHandler handler) {
-    Global.logger.i(
-      'RESPONSE'
-      '\nSTATUS CODE:${response.statusCode}'
-      '\nURL:${response.requestOptions.uri}'
-      '\nRESPONSE DATA:${response.data}',
+  void onResponse(
+    Response<dynamic> response,
+    ResponseInterceptorHandler handler,
+  ) {
+    logger.i(
+      "Response"
+      "\nStatus Code:${response.statusCode}"
+      "\nUrl:${response.requestOptions.uri}"
+      "\nResponse Data:${response.data}",
     );
+
     handler.next(response);
   }
 
   @override
   void onError(DioException err, ErrorInterceptorHandler handler) {
-    Global.logger.e(
-      'ERROR'
-      '\nSTATUS CODE:${err.response?.statusCode}'
-      '\nURL:${err.requestOptions.uri}'
-      '${err.response != null ? '\nError Data: ${err.response?.data}' : ''}',
+    logger.e(
+      "Error"
+      "\nStatus Code:${err.response?.statusCode}"
+      "\nUrl:${err.requestOptions.uri}"
+      "\nError Data:${err.response?.data}",
     );
     handler.next(err);
   }

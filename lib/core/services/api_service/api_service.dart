@@ -1,71 +1,59 @@
 import 'dart:convert';
 import 'dart:io';
+import 'package:core_hr/core/constants/app_keys.dart';
 import 'package:dio/dio.dart';
-import '../../constants/app_keys.dart';
 import 'api_interceptor.dart';
 import 'api_response_model.dart';
 
-/// A Singleton onboarding_service class that handles API requests using Dio.
 class ApiService {
-  // ---- Singleton Setup ----
-  ApiService._internal() {
+  ApiService._() {
     dio.interceptors.add(ApiInterceptor());
   }
 
-  static final ApiService _instance = ApiService._internal();
+  static final _instance = ApiService._();
 
-  // Public factory -> always same instance
   factory ApiService() => _instance;
 
-  // ---- Single Dio Instance ----
   final Dio dio = Dio(
     BaseOptions(
       baseUrl: AppKeys.apiBaseUrl,
       headers: {
-        "Content-Type": "application/json",
         "Accept": "application/json",
+        "Content-Type": "application/json",
       },
     ),
   );
 
-  /// Helper to handle response status consistently
   ApiResponseModel _handleResponse(Response response, dynamic model) {
-    final dynamic responseData = response.data;
-    final bool isSuccess =
-        (response.statusCode == 200 || response.statusCode == 201);
-
+    final responseData = response.data;
+    final statusCode = response.statusCode;
+    final isSuccess = statusCode == 200 || statusCode == 201;
+    final responseMsg = responseData is Map
+        ? responseData["message"] ?? ""
+        : "";
     if (isSuccess) {
-      final successMsg = responseData is Map
-          ? (responseData['message'] ?? "")
-          : "";
       return ApiResponseModel(
         status: true,
+        message: responseMsg,
         data: model != null ? model(jsonEncode(responseData)) : responseData,
-        message: successMsg,
       );
     } else {
-      final errorMsg = responseData is Map
-          ? (responseData['message'] ?? "Something went wrong")
-          : "Something went wrong";
-      return ApiResponseModel(message: errorMsg);
+      return ApiResponseModel(message: responseMsg);
     }
   }
 
-  ApiResponseModel _handleDioError(DioException e) {
-    if (CancelToken.isCancel(e)) {
-      return ApiResponseModel();
-    }
+  ApiResponseModel _handleDioException(DioException e) {
+    final String errorMsg;
     if (e.response != null) {
-      final data = e.response!.data;
-      final errorMsg = data is Map
-          ? (data["message"] ?? "Something went wrong")
-          : "Something went wrong";
+      final responseData = e.response!.data;
+      errorMsg = responseData is Map
+          ? responseData["message"] ?? ""
+          : e.message ?? "";
       return ApiResponseModel(message: errorMsg);
     } else {
-      String errorMsg = "Something went wrong";
       switch (e.type) {
         case DioExceptionType.connectionError:
-          errorMsg = "Check your internet connection";
+          errorMsg = "Check internet connection";
         default:
           errorMsg = "Something went wrong";
       }
@@ -73,57 +61,47 @@ class ApiService {
     }
   }
 
-  /// Sends a POST request using Dio and returns a standardized ResponseModel with success, data, and error handling.
   Future<ApiResponseModel> postRequest({
     required String endpoint,
+    Map<String, dynamic>? queryParams,
     dynamic body,
-    Map<String, dynamic>? queryParameters,
-    Options? options,
-    File? file,
-    String? fileKey = 'file',
     dynamic model,
+    File? file,
+    String fileKey = "",
   }) async {
     try {
-      dynamic payload = body;
       if (file != null) {
-        final fileName = file.path.split('/').last;
-        final Map<String, dynamic> mapData = {
-          ...?body,
-          fileKey ?? 'file': await MultipartFile.fromFile(
-            file.path,
-            filename: fileName,
-          ),
-        };
-        payload = FormData.fromMap(mapData);
+        body ??= {};
+        final String fileName = file.path.split('/').last;
+        body[fileKey] = await MultipartFile.fromFile(
+          file.path,
+          filename: fileName,
+        );
+        body = FormData.fromMap(body);
       }
       final response = await dio.post(
         endpoint,
-        data: payload,
-        queryParameters: queryParameters,
-        options: options,
+        queryParameters: queryParams,
+        data: body,
       );
       return _handleResponse(response, model);
     } on DioException catch (e) {
-      return _handleDioError(e);
+      return _handleDioException(e);
     } catch (e) {
       return ApiResponseModel(message: e.toString());
     }
   }
 
-  // ----  GET Request ----
   Future<ApiResponseModel> getRequest({
     required String endpoint,
-    Map<String, dynamic>? queryParameters,
+    Map<String, dynamic>? queryParam,
     dynamic model,
   }) async {
     try {
-      final response = await dio.get(
-        endpoint,
-        queryParameters: queryParameters,
-      );
+      final response = await dio.get(endpoint, queryParameters: queryParam);
       return _handleResponse(response, model);
     } on DioException catch (e) {
-      return _handleDioError(e);
+      return _handleDioException(e);
     } catch (e) {
       return ApiResponseModel(message: e.toString());
     }

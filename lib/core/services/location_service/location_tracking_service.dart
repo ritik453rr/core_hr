@@ -20,7 +20,7 @@ class LocationTrackingService {
 
   Future<void> startLocationTracking() async {
     if (_starting) {
-      Global.logger.i('Location tracking is already starting.');
+      Global.printInfoMsg('Location tracking is already starting.');
       return;
     }
     _starting = true;
@@ -63,7 +63,7 @@ class LocationTrackingService {
         final bool started = await startBackgroundService();
 
         if (!started) {
-          Global.logger.e('Failed to start background service.');
+          Global.printErrorMsg('Failed to start background service.');
           return;
         }
 
@@ -75,14 +75,14 @@ class LocationTrackingService {
           BackgroundServiceEvents.startLocationTracking,
         );
 
-        Global.logger.i('Location tracking started.');
+        Global.printInfoMsg('Location tracking started.');
       } on TimeoutException {
-        Global.logger.e('Background service readiness timed out.');
+        Global.printErrorMsg('Background service readiness timed out.');
       } finally {
         await subscription.cancel();
       }
     } catch (error) {
-      Global.logger.e('Failed to start location tracking: $error');
+      Global.printErrorMsg('Failed to start location tracking: $error');
     } finally {
       _starting = false;
     }
@@ -116,7 +116,7 @@ class LocationTrackingService {
           await AppPermissionService.isPermanentLocationPermissionGranted();
 
       if (!isPermanentLocationEnable) {
-        Global.logger.e(
+        Global.printErrorMsg(
           'Unable to start location tracking.\n Permanent location disabled',
         );
         return;
@@ -190,7 +190,7 @@ class LocationTrackingService {
       //   );
       // }
     } catch (error) {
-      Global.logger.e('Failed to process location: $error');
+      Global.printErrorMsg('Failed to process location: $error');
     }
   }
 

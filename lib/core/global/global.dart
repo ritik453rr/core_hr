@@ -12,7 +12,6 @@ class Global {
   // Instances
   static final connectivity = Connectivity();
 
-  static Logger get logger => Logger(printer: PrettyPrinter(methodCount: 0));
 
   static const locationUpdateMin = 1;
 

@@ -65,12 +65,13 @@ class AuthController extends GetxController {
         body: loginEntity.toJson(),
       );
       if (resModel.status) {
-        final LoginModel loginModel = resModel.data;
-        final UserProfileData? userProfileData = loginModel.userProfileData;
-        AppStorage.saveAuthToken(loginModel.token ?? "");
-        AppStorage.saveUserProfile(userProfileData);
-        AppStorage.saveLoginStatus(true);
-        Get.offAllNamed(AppRoutes.dashboard);
+
+        // final LoginModel loginModel = resModel.data;
+        // final UserProfileData? userProfileData = loginModel.userProfileData;
+        // AppStorage.saveAuthToken(loginModel.token ?? "");
+        // AppStorage.saveUserProfile(userProfileData);
+        // AppStorage.saveLoginStatus(true);
+        // Get.offAllNamed(AppRoutes.dashboard);
       } else {
         AppToast.showToast(message: resModel.message);
       }

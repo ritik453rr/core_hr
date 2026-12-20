@@ -52,7 +52,7 @@ class HomeController extends GetxController {
         AppToast.showToast(message: responseModel.message);
       }
     } catch (e) {
-      Global.logger.e(e.toString());
+      Global.printErrorMsg(e.toString());
     } finally {
       isClockInLoading = false;
       update([HomeBuilderIds.clockInCard]);
